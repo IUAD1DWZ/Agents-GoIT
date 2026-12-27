@@ -1,0 +1,11 @@
+cd ~/Documents/Agents-GoIT
+cat << 'EOF' >> .gitignore
+.venv/
+.venv312/
+*/.venv/
+*/.venv312/
+.env
+__pycache__/
+*.pyc
+.DS_Store
+EOF
