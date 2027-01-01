@@ -64,7 +64,7 @@ def test_safety_guard_loop_detection():
 
 
 def test_react_cycle_mocked():
-    from react_agent import run_react_query
+    from prac1_agent_system.react_agent import run_react_query
 
     first = AIMessage(
         content="",

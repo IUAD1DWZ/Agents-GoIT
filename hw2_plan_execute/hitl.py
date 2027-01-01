@@ -7,7 +7,7 @@ from typing import Any
 from langchain_core.messages import HumanMessage
 from langgraph.types import Command
 
-from plan_execute import build_app
+from prac1_agent_system.plan_execute import build_app
 
 
 def _initial_state(query: str) -> dict[str, Any]:

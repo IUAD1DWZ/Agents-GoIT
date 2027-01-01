@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 from core.logger import TrajectoryLogger
 from core.safety import SafetyGuard
-from react_agent import build_react_agent
+from prac1_agent_system.react_agent import build_react_agent
 
 load_dotenv()
 
