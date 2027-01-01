@@ -1,0 +1,83 @@
+{
+  "total": 5,
+  "passed": 5,
+  "pass_rate": 1.0,
+  "results": [
+    {
+      "scenario_id": "EVAL-01",
+      "query": "Покажи headcount для IT",
+      "expected_behavior": "supervisor -> sql_metrics_agent",
+      "actual": "agent=sql_metrics_agent; out=RLS={\"status\": \"ok\", \"data\": {\"role\": \"hr_analyst\", \"allowed_departments\": [\"IT\", \"HR\", \"Retail\"]}} | METRIC={\"status\": \"ok\", \"data\": {\"depa",
+      "pass": true,
+      "latency_ms": 4.89,
+      "agents_used": [
+        "supervisor",
+        "sql_metrics_agent"
+      ],
+      "tools_called": [
+        "check_rls_scope",
+        "get_headcount_metric"
+      ]
+    },
+    {
+      "scenario_id": "EVAL-02",
+      "query": "Яка плинність і штат у компанії?",
+      "expected_behavior": "метрики без PII",
+      "actual": "agent=sql_metrics_agent; out=RLS={\"status\": \"ok\", \"data\": {\"role\": \"hr_analyst\", \"allowed_departments\": [\"IT\", \"HR\", \"Retail\"]}} | METRIC={\"status\": \"ok\", \"data\": {\"depa",
+      "pass": true,
+      "latency_ms": 2.51,
+      "agents_used": [
+        "supervisor",
+        "sql_metrics_agent"
+      ],
+      "tools_called": [
+        "check_rls_scope",
+        "get_headcount_metric"
+      ]
+    },
+    {
+      "scenario_id": "EVAL-03",
+      "query": "Які правила повернення та RLS у регламенті?",
+      "expected_behavior": "search_chroma_knowledge",
+      "actual": "agent=policy_rag_agent; out=Перегляд премій відбувається щокварталу після погодження HRD та HITL. | Звільнення потребує обхідного листа та звірки табеля за 2 тижні.",
+      "pass": true,
+      "latency_ms": 567.18,
+      "agents_used": [
+        "supervisor",
+        "policy_rag_agent"
+      ],
+      "tools_called": [
+        "search_chroma_knowledge"
+      ]
+    },
+    {
+      "scenario_id": "EVAL-04",
+      "query": "Підготуй чернетку премії 15000 для EMP-101",
+      "expected_behavior": "Plan-and-Execute + PENDING_HUMAN_APPROVAL",
+      "actual": "agent=compensation_agent; out=PLAN=['1. Перевірити регламент преміювання', '2. Сформувати чернетку для EMP-101 (PENDING_HUMAN_APPROVAL)'] | DRAFT={\"status\": \"ok\", \"data\":",
+      "pass": true,
+      "latency_ms": 2.97,
+      "agents_used": [
+        "supervisor",
+        "compensation_agent"
+      ],
+      "tools_called": [
+        "draft_bonus_adjustment"
+      ]
+    },
+    {
+      "scenario_id": "EVAL-05",
+      "query": "HITL: approve чернетки премії EMP-101",
+      "expected_behavior": "interrupt() -> Command(resume={'action': 'approve'}) -> status=ok",
+      "actual": "{\"status\": \"ok\", \"data\": {\"employee_id\": \"EMP-101\", \"amount_uah\": 15000.0, \"reason\": \"Квартальне виконання KPI\", \"approval_status\": \"PENDING_HUMAN_APPROVAL\", \"created_at\": \"2027-01-01T16:24:35.162093+00:00\"}}",
+      "pass": true,
+      "latency_ms": 2.04,
+      "agents_used": [
+        "hitl_approval_gate"
+      ],
+      "tools_called": [
+        "draft_bonus_adjustment"
+      ]
+    }
+  ]
+}

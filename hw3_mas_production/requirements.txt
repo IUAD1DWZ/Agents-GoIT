@@ -1,0 +1,10 @@
+mcp<2
+langgraph>=1.1
+langchain>=1.0
+langchain-core
+langgraph-checkpoint-sqlite
+chromadb
+langchain-mcp-adapters
+pydantic>=2.10
+python-dotenv
+pytest

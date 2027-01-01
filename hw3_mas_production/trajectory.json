@@ -1,0 +1,65 @@
+{
+  "events": [
+    {
+      "thread_id": "demo-metrics",
+      "agent_name": "supervisor",
+      "node": "route",
+      "action": "Покажи headcount та RLS для IT",
+      "output": "-> sql_metrics_agent: Запит потребує RLS та HR-метрик.",
+      "tools": [],
+      "timestamp": 1798820672.664077
+    },
+    {
+      "thread_id": "demo-metrics",
+      "agent_name": "sql_metrics_agent",
+      "node": "react_metrics",
+      "action": "get_headcount_metric(IT)",
+      "output": "RLS={\"status\": \"ok\", \"data\": {\"role\": \"hr_analyst\", \"allowed_departments\": [\"IT\", \"HR\", \"Retail\"]}} | METRIC={\"status\": \"ok\", \"data\": {\"department\": \"IT\", \"headcount\": 142, \"turnover_pct\": 8.4, \"avg_tenure_months\": 26.5}}",
+      "tools": [
+        "check_rls_scope",
+        "get_headcount_metric"
+      ],
+      "timestamp": 1798820672.6653
+    },
+    {
+      "thread_id": "demo-policy",
+      "agent_name": "supervisor",
+      "node": "route",
+      "action": "Які правила повернення та RLS у регламенті?",
+      "output": "-> policy_rag_agent: Довідковий запит за регламентом.",
+      "tools": [],
+      "timestamp": 1798820672.670342
+    },
+    {
+      "thread_id": "demo-policy",
+      "agent_name": "policy_rag_agent",
+      "node": "chroma_rag",
+      "action": "Які правила повернення та RLS у регламенті?",
+      "output": "Перегляд премій відбувається щокварталу після погодження HRD та HITL. | Звільнення потребує обхідного листа та звірки табеля за 2 тижні.",
+      "tools": [
+        "search_chroma_knowledge"
+      ],
+      "timestamp": 1798820673.567703
+    },
+    {
+      "thread_id": "demo-bonus",
+      "agent_name": "supervisor",
+      "node": "route",
+      "action": "Підготуй чернетку премії 15000 для EMP-101",
+      "output": "-> compensation_agent: Запит стосується компенсацій та премій.",
+      "tools": [],
+      "timestamp": 1798820673.570921
+    },
+    {
+      "thread_id": "demo-bonus",
+      "agent_name": "compensation_agent",
+      "node": "plan_and_execute",
+      "action": "2. Сформувати чернетку для EMP-101 (PENDING_HUMAN_APPROVAL)",
+      "output": "PLAN=['1. Перевірити регламент преміювання', '2. Сформувати чернетку для EMP-101 (PENDING_HUMAN_APPROVAL)'] | DRAFT={\"status\": \"ok\", \"data\": {\"employee_id\": \"EMP-101\", \"amount_uah\": 15000.0, \"reason\": \"Квартальне виконання KPI\", \"approval_status\": \"PENDING_HUMAN_APPROVAL\", \"created_at\": \"2027-01-01T16:24:33.572403+00:00\"}}",
+      "tools": [
+        "draft_bonus_adjustment"
+      ],
+      "timestamp": 1798820673.572507
+    }
+  ]
+}
