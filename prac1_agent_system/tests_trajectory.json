@@ -1,0 +1,55 @@
+[
+  {
+    "timestamp": "2027-01-01T15:13:40.340558+00:00",
+    "stage": "query",
+    "payload": {
+      "query": "Перевір ORD-12345"
+    }
+  },
+  {
+    "timestamp": "2027-01-01T15:13:40.343498+00:00",
+    "stage": "llm_step",
+    "payload": {
+      "step": 1,
+      "text": "",
+      "tool_calls": [
+        {
+          "name": "check_order_status",
+          "args": {
+            "order_id": "ORD-12345"
+          },
+          "id": "call_1",
+          "type": "tool_call"
+        }
+      ]
+    }
+  },
+  {
+    "timestamp": "2027-01-01T15:13:40.344224+00:00",
+    "stage": "tool_result",
+    "payload": {
+      "tool": "check_order_status",
+      "args": {
+        "order_id": "ORD-12345"
+      },
+      "result": "{\"status\": \"ok\", \"data\": {\"order_id\": \"ORD-12345\", \"status\": \"shipped\", \"total\": 1500.0, \"currency\": \"UAH\", \"tracking\": \"UA123\", \"delay_reason\": \"Затримка на сортувальному вузлі через погодні умови\", \"eta_days\": 2}}"
+    }
+  },
+  {
+    "timestamp": "2027-01-01T15:13:40.344501+00:00",
+    "stage": "llm_step",
+    "payload": {
+      "step": 2,
+      "text": "Замовлення ORD-12345 відправлено.",
+      "tool_calls": []
+    }
+  },
+  {
+    "timestamp": "2027-01-01T15:13:40.344688+00:00",
+    "stage": "final",
+    "payload": {
+      "answer": "Замовлення ORD-12345 відправлено.",
+      "steps": 2
+    }
+  }
+]

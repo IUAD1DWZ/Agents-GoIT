@@ -1,0 +1,18 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/valeriya/Desktop/GoIT/hw1_react_agent/.venv312/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/valeriya/Documents/Agents-GoIT/prac1_agent_system
+plugins: anyio-4.16.0, langsmith-0.18.3
+collecting ... collected 9 items
+
+tests/test_agent.py::test_order_input_valid PASSED                       [ 11%]
+tests/test_agent.py::test_order_input_invalid PASSED                     [ 22%]
+tests/test_agent.py::test_payment_input_valid PASSED                     [ 33%]
+tests/test_agent.py::test_refund_input_invalid_reason PASSED             [ 44%]
+tests/test_agent.py::test_refund_input_invalid_amount PASSED             [ 55%]
+tests/test_agent.py::test_ticket_input_valid PASSED                      [ 66%]
+tests/test_agent.py::test_tools_json_contract PASSED                     [ 77%]
+tests/test_agent.py::test_safety_guard_loop_detection PASSED             [ 88%]
+tests/test_agent.py::test_react_cycle_mocked PASSED                      [100%]
+
+============================== 9 passed in 1.64s ===============================
