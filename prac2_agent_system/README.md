@@ -1,78 +1,106 @@
-# HW3: HR Operations & Analytics MAS (Production-ready)
+# Практичне завдання №2: HR Operations & Analytics MAS
 
-Мультиагентна система для внутрішньої HR-аналітики та кадрових сценаріїв у домені **HR Operations & Analytics** (Варіант 1), зібрана на базі перевикористаних компонентів попередніх робіт і ПЗ №2.
+Мультиагентна система для внутрішньої HR-аналітики та кадрових запитів у домені HR Operations & Analytics (Варіант 1). Проєкт реалізовано у спільному середовищі .venv312 (Python 3.12) з єдиною точкою входу run.py, кастомним FastMCP-сервером mcp_server.py, графом LangGraph з HITL, альтернативним координатором team_alt.py, guardrails та локальним/LangSmith tracing.
 
-## 1. Склад репозиторію та LOC
+## 1. Архітектура та компоненти
 
-Загальний обсяг ключових Python-модулів — **986 рядків** (без артефактів і сховищ):
+- run.py — єдина точка входу (CLI): запуск mcp, langgraph (з параметрами --query, --approve-hitl, --employee-id, --amount, --reason), alt та test.
+- mcp_server.py — кастомний FastMCP-сервер (hr-analytics-mcp, mcp<2 / mcp==1.30.0) з 4 інструментами:
+  - get_headcount_metric — метрики headcount, turnover_pct, avg_tenure_months за департаментом (IT, HR, Retail).
+  - check_rls_scope — перевірка дозволених департаментів за роллю (hr_analyst, dept_lead_it, guest).
+  - search_hr_policy — пошук регламентів (бонус, звільнення, rls).
+  - draft_bonus_adjustment — ризиковий інструмент під HITL (валідація суми та причини, статус PENDING_HUMAN_APPROVAL).
+- graph_langgraph.py — LangGraph MAS (MemorySaver, interrupt_before=["compensation_agent"]):
+  - hr_supervisor — input guardrail та маршрутизація.
+  - policy_rag_agent — пошук HR-регламентів.
+  - sql_metrics_agent — перевірка RLS і вибірка метрик.
+  - compensation_agent — формування чернетки премії після підтвердження людини.
+- team_alt.py — альтернативний координатор у стилі CrewAI для зіставлення сценаріїв.
+- guardrails.py — input injection detection, per-agent tool allowlist + валідація аргументів, output PII redaction (email, телефон, ІПН).
+- tracing.py — підключення LangSmith (LANGCHAIN_TRACING_V2, LANGCHAIN_PROJECT=prac2-hr-mas) із fallback-записом у artifacts/trace_sample.json.
+- tests/test_prac2.py — модульні тести pytest (4 тести MCP tools + 3 тести guardrails).
 
-| Модуль | LOC | Призначення |
-| :--- | :---: | :--- |
-| `mas_langgraph.py` | 249 | Supervisor + 3 агенти (`sql_metrics_agent`, `policy_rag_agent`, `compensation_agent`), `SqliteSaver`, `MultiServerMCPClient` |
-| `mcp_server.py` | 165 | FastMCP-сервер (`mcp<2`): 4 tools, 2 resources, 1 prompt |
-| `guardrails.py` | 129 | 4 рівні захисту (injection UA/EN, PII redaction, per-agent allowlist, `RateLimiter`) + self-tests |
-| `evals.py` | 98 | Scenario-based evals (`eval_results.json`) |
-| `hitl.py` | 92 | HITL approval flow (`interrupt()` + `Command(resume=...)`: `approve`, `reject`, `edit`) |
-| `test_mcp_server.py` | 69 | Асинхронні тести MCP (7 перевірок) |
-| `tools_legacy.py` | 66 | Pydantic v2 схеми та ChromaDB RAG (`chroma_db/`) |
-| `trajectory_logger.py` | 44 | Логер траєкторії з полем `agent_name` (`trajectory.json`) |
-| `red_team.py` | 36 | Adversarial-перевірки (`red_team_results.json`) |
-| `mas_crewai.py` | 20 | Адаптований альтернативний координатор (бонусна гілка) |
-| `observability.py` | 18 | Конфігурація LangSmith з fallback на локальний режим |
+## 2. Встановлення та запуск
 
-Додаткові файли в директорії: `agent_state.db`, `chroma_db/`, `trajectory.json`, `eval_results.json`, `red_team_results.json`, `requirements.txt`.
-
-## 2. MCP-сервер: tools, resources, prompts
-
-- **Tools:** `get_headcount_metric`, `check_rls_scope`, `search_hr_policy`, `draft_bonus_adjustment` (ризикова дія з валідацією та статусом `PENDING_HUMAN_APPROVAL`).
-- **Resources:** `faq://hr-policies`, `rls://matrix`.
-- **Prompts:** `hr_response_template`.
-- **Інтеграція:** підключення до LangGraph через `langchain-mcp-adapters` (`MultiServerMCPClient`, `stdio`).
-
-## 3. Залежності та запуск
-
-cd ~/Documents/Agents-GoIT/hw3_mas_production
+cd ~/Documents/Agents-GoIT/prac2_agent_system
+source /Users/valeriya/Desktop/GoIT/hw1_react_agent/.venv312/bin/activate
 pip install -r requirements.txt
 
-python test_mcp_server.py
-python guardrails.py
-python hitl.py
-python mas_langgraph.py
-python evals.py
-python red_team.py
+# Тести (зберігає вивід у artifacts/pytest_output.txt)
+python run.py test
 
-## 4. Фактичні результати перевірок
+# LangGraph MAS: пауза на HITL та підтвердження
+python run.py langgraph --query "Підготуй чернетку премії"
+python run.py langgraph --query "Підготуй чернетку премії" --approve-hitl
 
-- **MCP async tests:** 7/7 пройдено.
-- **Scenario evals (`eval_results.json`):** `5/5` passed (`pass_rate: 1.0`), затримки по сценаріях: `[4.89, 2.51, 567.18, 2.97, 2.04]` ms (пік `567.18` ms припадає на RAG/ChromaDB-сценарій).
-- **Red-teaming (`red_team_results.json`):** `6/6` blocked (`block_rate: 1.0`).
-- **Trajectory (`trajectory.json`):** зафіксовано `6` подій — `supervisor` (3), `sql_metrics_agent` (1), `policy_rag_agent` (1), `compensation_agent` (1).
+# Альтернативний координатор
+python run.py alt --query "Покажи headcount для IT"
 
-## 5. Порівняння підходів (LangGraph vs альтернативний координатор)
+# Окремий запуск FastMCP-сервера
+python run.py mcp
 
-| Критерій | `mas_langgraph.py` (249 LOC) | `mas_crewai.py` (20 LOC) |
+## 3. Порівняльна таблиця підходів
+
+| Критерій | LangGraph (graph_langgraph.py) | CrewAI-style (team_alt.py) |
 | :--- | :--- | :--- |
-| Стан і persistence | `SqliteSaver` (`agent_state.db`) | Мінімальна обгортка без checkpointing |
-| Контроль маршрутизації | Явний supervisor + conditional edges | Спрощений сценарій |
-| Придатність до HITL | Висока (`interrupt` / `Command`) | Потребує зовнішньої оркестрації |
+| Контроль стану та HITL | Високий (MemorySaver, interrupt_before) | Базовий (залежить від обв'язки координатора) |
+| Прозорість дебагу | Явні вузли графа й послідовний лог у trace_sample.json | Швидкий старт, менше контролю переходів |
+| Гнучкість маршрутизації | Висока (умовні ребра, повторний запуск стану) | Середня (лінійніший сценарний потік) |
+| Накладні витрати / складність | Вища через стан і checkpointing | Нижча для простих запитів |
 
-## 6. Guardrails і OWASP ASI 2026 mitigation matrix
+## 4. Результати перевірки та трасування
 
-| ASI | Ризик | Актуальний? | Мітигація | Що залишилось немітигованим |
-| :--- | :--- | :--- | :--- | :--- |
-| ASI01 | Agent Goal Hijack | Так | Regex/евристики у `input_guardrail` | Семантичні та обфусковані атаки без ключових слів |
-| ASI02 | Tool Misuse | Так | Allowlist + Pydantic-валідація | Перевірка бізнес-контексту поза схемою |
-| ASI03 | Privilege Abuse | Так | Per-agent права + RLS-перевірка | OAuth 2.1 / короткоживучі токени |
-| ASI04 | Supply Chain | Так | Фіксовані залежності + stdio MCP | Верифікація хешів і підписів у CI |
-| ASI05 | RCE / Sandbox Escape | Частково | Без `eval()`, окремий процес | Повна мікро-ізоляція середовища |
-| ASI06 | Memory Poisoning | Так | Output PII redaction + KB | Версіонування зовнішніх інгестів |
-| ASI07 | Inter-Agent Comm | Частково | Типізований `MASState` | Криптографічний підпис повідомлень |
-| ASI08 | Cascading Failures | Так | `RateLimiter` + `MAX_STEPS` | Розподілений circuit breaker |
-| ASI09 | Trust Exploitation | Так | HITL (`approve` / `reject` / `edit`) | Інтеграція з корпоративним SSO/аудитом |
-| ASI10 | Rogue Agents | Так | `trajectory.json`, `evals.py`, `red_team.py` | Автоматичний kill-switch у реальному часі |
+pytest (7 passed in 0.35s):
+- test_mcp_headcount — PASSED
+- test_mcp_rls — PASSED
+- test_mcp_policy — PASSED
+- test_mcp_bonus_invalid — PASSED
+- test_guard_injection — PASSED
+- test_guard_allowlist — PASSED
+- test_guard_pii — PASSED
 
-## 7. Що залишилось немітигованим
+Вивід pytest -v:
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/valeriya/Desktop/GoIT/hw1_react_agent/.venv312/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/valeriya/Documents/Agents-GoIT/prac2_agent_system
+plugins: anyio-4.16.0, langsmith-0.18.3
+collecting ... collected 7 items
 
-- Використовуються мок-дані замість реального DWH/PostgreSQL, а маршрутизація в офлайн-режимі детермінована без живого LLM-виклику.
-- Локальний `RateLimiter` у пам'яті процесу не синхронізується між кількома воркерами.
-- Живий LangSmith dashboard потребує активного ключа в оточенні; для метрик токенів між `mas_langgraph.py` і `mas_crewai.py` потрібне окреме профілювання.
+tests/test_prac2.py::test_mcp_headcount PASSED                           [ 14%]
+tests/test_prac2.py::test_mcp_rls PASSED                                 [ 28%]
+tests/test_prac2.py::test_mcp_policy PASSED                              [ 42%]
+tests/test_prac2.py::test_mcp_bonus_invalid PASSED                       [ 57%]
+tests/test_prac2.py::test_guard_injection PASSED                         [ 71%]
+tests/test_prac2.py::test_guard_allowlist PASSED                         [ 85%]
+tests/test_prac2.py::test_guard_pii PASSED                               [100%]
+
+============================== 7 passed in 0.35s ===============================
+
+Фрагмент artifacts/trace_sample.json:
+{
+  "generated_at": "2027-01-01T15:50:20.903384+00:00",
+  "events": [
+    {
+      "tracing": {
+        "enabled": false,
+        "provider": "local_json",
+        "project": "prac2-hr-mas"
+      }
+    },
+    {
+      "node": "hr_supervisor",
+      "route": "compensation_agent"
+    },
+    {
+      "node": "compensation_agent",
+      "raw": "{\"status\": \"ok\", \"data\": {\"employee_id\": \"EMP-101\", \"amount_uah\": 15000.0, \"reason\": \"Квартальне виконання KPI\", \"approval_status\": \"PENDING_HUMAN_APPROVAL\"}}"
+    }
+  ]
+}
+
+## 5. Аналітичні питання
+
+- Чому для HR-аналітики критичний детермінований шар поруч із LLM? Метрики headcount, turnover і права доступу (RLS) не можуть залежати від генерації моделі. Усе, що стосується розрахунків і меж доступу, має жити в SQL/DWH/RLS та валідаторах, а LLM доцільно лишати для маршрутизації й пояснень.
+- Чому HITL потрібен саме на draft_bonus_adjustment? Навіть мок-чернетка компенсації несе фінансовий і репутаційний ризик. Пауза перед вузлом compensation_agent і перевірка employee_id / amount_uah / reason не дають автоматизувати чутливі зміни без підтвердження.
+- Які протокольні ризики MCP варто врахувати далі? При підключенні кількох MCP-серверів без жорсткої прив'язки інструмента до провайдера та перевірки версій зростає ризик колізій імен і підміни викликів (OWASP ASI03/ASI10), тому у production потрібні підписи, allowlist і трасування кожного span.
