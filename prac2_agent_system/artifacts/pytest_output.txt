@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/valeriya/Desktop/GoIT/hw1_react_agent/.venv312/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/valeriya/Documents/Agents-GoIT/prac2_agent_system
+plugins: anyio-4.16.0, langsmith-0.18.3
+collecting ... collected 7 items
+
+tests/test_prac2.py::test_mcp_headcount PASSED                           [ 14%]
+tests/test_prac2.py::test_mcp_rls PASSED                                 [ 28%]
+tests/test_prac2.py::test_mcp_policy PASSED                              [ 42%]
+tests/test_prac2.py::test_mcp_bonus_invalid PASSED                       [ 57%]
+tests/test_prac2.py::test_guard_injection PASSED                         [ 71%]
+tests/test_prac2.py::test_guard_allowlist PASSED                         [ 85%]
+tests/test_prac2.py::test_guard_pii PASSED                               [100%]
+
+============================== 7 passed in 0.35s ===============================

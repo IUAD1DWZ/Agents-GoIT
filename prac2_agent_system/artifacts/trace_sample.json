@@ -1,0 +1,20 @@
+{
+  "generated_at": "2027-01-01T15:50:20.903384+00:00",
+  "events": [
+    {
+      "tracing": {
+        "enabled": false,
+        "provider": "local_json",
+        "project": "prac2-hr-mas"
+      }
+    },
+    {
+      "node": "hr_supervisor",
+      "route": "compensation_agent"
+    },
+    {
+      "node": "compensation_agent",
+      "raw": "{\"status\": \"ok\", \"data\": {\"employee_id\": \"EMP-101\", \"amount_uah\": 15000.0, \"reason\": \"Квартальне виконання KPI\", \"approval_status\": \"PENDING_HUMAN_APPROVAL\"}}"
+    }
+  ]
+}
