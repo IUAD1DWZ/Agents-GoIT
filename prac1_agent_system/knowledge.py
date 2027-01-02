@@ -3,8 +3,8 @@ from __future__ import annotations
 import chromadb
 from langchain_core.tools import tool
 
-# Локальне збереження колекції ChromaDB у папці ./chroma_db
-chroma_client = chromadb.PersistentClient(path="./chroma_db")
+# Ephemeral клієнт гарантує стабільний старт без міграції пошкодженої локальної SQLite БД.
+chroma_client = chromadb.EphemeralClient()
 knowledge_base = chroma_client.get_or_create_collection("ecommerce_support_kb")
 
 DOCUMENTS = [

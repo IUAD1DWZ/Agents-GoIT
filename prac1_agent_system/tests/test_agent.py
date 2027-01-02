@@ -10,8 +10,10 @@ from langchain_core.messages import AIMessage
 from pydantic import ValidationError
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+WORKSPACE_ROOT = ROOT.parent
+for path in (str(WORKSPACE_ROOT), str(ROOT)):
+    if path not in sys.path:
+        sys.path.insert(0, path)
 
 from core.safety import SafetyGuard
 from core.tools import OrderInput, PaymentInput, RefundInput, TicketInput, check_order_status, check_payment
@@ -76,6 +78,6 @@ def test_react_cycle_mocked():
     fake_llm.bind_tools.return_value = fake_llm
     fake_llm.invoke.side_effect = [first, second]
 
-    with patch("react_agent.ChatGoogleGenerativeAI", return_value=fake_llm):
+    with patch("prac1_agent_system.react_agent.ChatGoogleGenerativeAI", return_value=fake_llm):
         out = run_react_query("Перевір ORD-12345", log_path=str(ROOT / "tests_trajectory.json"))
     assert "ORD-12345" in out["final_answer"]

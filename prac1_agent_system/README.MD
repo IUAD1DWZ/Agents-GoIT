@@ -1,6 +1,6 @@
 # Практичне завдання №1: Агентна система підтримки E-commerce
 
-Реалізація автономної агентної системи для домену **E-commerce Customer Support** на **LangGraph**, **LangChain**, **Google Gemini API**, **ChromaDB** та **SqliteSaver** у спільному віртуальному середовищі `.venv312` (Python 3.12).
+Реалізація автономної агентної системи для домену **E-commerce Customer Support** на **LangGraph**, **LangChain**, **Google Gemini API**, **ChromaDB** та **SqliteSaver** у локальному віртуальному середовищі Python 3.12.
 
 ## 1. Компоненти та архітектура
 
@@ -14,12 +14,44 @@
 
 ## 2. Запуск та перевірка
 
-cd ~/Documents/Agents-GoIT/prac1_agent_system
-source /Users/valeriya/Desktop/GoIT/hw1_react_agent/.venv312/bin/activate
-PYTHONPATH=. pytest -v | tee pytest_output.txt
+cd prac1_agent_system
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+export GOOGLE_API_KEY="ваш_ключ_Gemini"
+export GEMINI_MODEL="gemini-3.5-flash-lite"
+PYTHONPATH=..:. pytest -v | tee pytest_output.txt
+
+# Реальний ReAct-запит і траєкторія
+python react_agent.py --query "Перевір замовлення ORD-12345"
+python react_agent.py --query "Які правила повернення товару належної якості?"
+
+# Plan-and-Execute з HITL pause/approve/reject
+python plan_execute.py --query "Поверни кошти за ORD-12345 через затримку доставки" --order-id ORD-12345 --amount 1500 --reason "Затримка доставки понад 2 робочі дні"
+python plan_execute.py --query "Поверни кошти за ORD-12345" --approve-hitl --order-id ORD-12345 --amount 1500 --reason "Затримка доставки понад 2 робочі дні"
+python plan_execute.py --query "Поверни кошти за ORD-12345" --reject-hitl --order-id ORD-12345 --amount 1500 --reason "Затримка доставки понад 2 робочі дні"
+
+# Checkpointer: два запити з одним thread_id
+PYTHONPATH=..:. python - <<'PY'
+from plan_execute import run_checkpointer_demo
+import json
+out = run_checkpointer_demo(thread_id="prac1-second-request")
+print(json.dumps({
+    "thread_id": out["thread_id"],
+    "snapshot_next": out["snapshot"]["next"],
+    "message_count": len(out["snapshot"]["values"].get("messages", [])),
+}, ensure_ascii=False, indent=2))
+PY
 
 ## 3. Результати тестування та траєкторія
 
 - **Тести (`pytest_output.txt`):** пройдено **9 із 9 тестів** (`9 passed`), включно з валідацією Pydantic-схем, контрактом інструментів, детекцією циклів і мок-циклом ReAct.
-- **Траєкторія (`trajectory.json`):** містить 5 етапів (`query` -> `llm_step` -> `tool_result` -> `llm_step` -> `final`) із викликом `check_order_status(order_id="ORD-12345")` та фінальним кроком `steps: 2`. Зафіксований файл отримано під час мок-прогону `test_react_cycle_mocked` (без витрат квоти Gemini API).
-- **Примітка щодо відповіді:** у мок-сценарії фінальна відповідь (`Замовлення ORD-12345 відправлено.`) не розгортає деталі `delay_reason` та `eta_days: 2` з payload інструмента — для реального прогону з LLM це варто враховувати під час аналізу якості.
+- **Траєкторії реальних запусків:** `trajectory_order.json` — конкретне замовлення через `check_order_status`; `trajectory_rag.json` — довідковий запит через `search_knowledge`; `trajectory_refund_approve.json` і `trajectory_refund_reject.json` — реальні HITL approve/reject сценарії. Поточний `trajectory.json` містить останній live-запуск.
+## 4. Приклади запитів і відповідей
+
+- Довідковий запит: «Які правила повернення товару належної якості?» → викликається `search_knowledge`, і агент повертає правило 14 календарних днів за умови збереження товарного вигляду, пломб і чеку.
+- Конкретне замовлення: «Перевір статус ORD-12345» → викликається `check_order_status`; пошук у ChromaDB не потрібен. Відповідь: `shipped`, затримка в сортувальному вузлі, ETA 2 дні.
+- Plan-and-Execute: запит про повернення коштів формує план. Ліміт виконання перевіряється окремим `SafetyGuard` для кожного кроку, replanner обирає `continue/replan/finish`. `process_refund` викликається тільки в `refund_node` після HITL approve. Reject завершує сценарій без виклику refund.
+- HITL approve: `ORD-12345`, `1500 UAH`, reason `Затримка доставки понад 2 робочі дні` → `refund_id: REF-ORD-12345`, status `processed_draft`.
+- HITL reject: той самий сценарій завершується `HITL: refund відхилено` і не викликає `process_refund`.
+- Checkpointer: два запити виконуються з одним `thread_id`; `get_state()` повертає останній snapshot із `next=[]` і історією обох запитів. Planner завжди бере останній HumanMessage, а не `messages[0]`.

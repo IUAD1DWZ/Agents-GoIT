@@ -2,21 +2,25 @@ from __future__ import annotations
 
 import json
 import os
-from typing import Any, Literal, TypedDict
+from typing import Annotated, Any, Literal, TypedDict
 
 from dotenv import load_dotenv
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage, ToolMessage
+from langgraph.graph.message import add_messages
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.graph import END, START, StateGraph
 
 from core.logger import TrajectoryLogger
 from core.safety import SafetyGuard
-from core.tools import check_order_status, check_payment, create_support_ticket, process_refund
-from knowledge import search_knowledge
+from core.tools import check_order_status, check_payment, create_support_ticket
+try:
+    from .knowledge import search_knowledge
+except ImportError:
+    from knowledge import search_knowledge
 
 load_dotenv()
 
-MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 SYSTEM_PROMPT = (
     "Ти агент клієнтської підтримки E-commerce. "
     "Для правил і політик використовуй search_knowledge. "
@@ -24,12 +28,12 @@ SYSTEM_PROMPT = (
     "Не викликай process_refund без явної потреби."
 )
 
-TOOLS = [check_order_status, check_payment, search_knowledge, create_support_ticket, process_refund]
+TOOLS = [check_order_status, check_payment, search_knowledge, create_support_ticket]
 TOOLS_BY_NAME = {t.name: t for t in TOOLS}
 
 
 class ReActState(TypedDict):
-    messages: list[BaseMessage]
+    messages: Annotated[list[BaseMessage], add_messages]
     final_answer: str
 
 
@@ -113,3 +117,13 @@ def run_react_query(query: str, log_path: str = "trajectory.json") -> dict[str, 
     logger.log("final", {"answer": result.get("final_answer", ""), "steps": guard.steps_used})
     logger.save()
     return result
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--query", required=True)
+    args = parser.parse_args()
+    result = run_react_query(args.query)
+    print(result.get("final_answer", ""))
