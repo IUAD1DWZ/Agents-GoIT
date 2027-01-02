@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-01T15:50:20.903384+00:00",
+  "generated_at": "2027-01-02T14:22:28.809505+00:00",
   "events": [
     {
       "tracing": {
@@ -10,11 +10,19 @@
     },
     {
       "node": "hr_supervisor",
-      "route": "compensation_agent"
+      "llm_route": "compensation_agent",
+      "department": "unknown"
     },
     {
       "node": "compensation_agent",
-      "raw": "{\"status\": \"ok\", \"data\": {\"employee_id\": \"EMP-101\", \"amount_uah\": 15000.0, \"reason\": \"Квартальне виконання KPI\", \"approval_status\": \"PENDING_HUMAN_APPROVAL\"}}"
+      "hitl": "reject"
+    },
+    {
+      "langsmith": {
+        "enabled": false,
+        "provider": "local_json",
+        "project": "prac2-hr-mas"
+      }
     }
   ]
 }

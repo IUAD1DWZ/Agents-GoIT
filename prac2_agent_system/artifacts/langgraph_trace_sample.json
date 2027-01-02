@@ -1,0 +1,31 @@
+{
+  "generated_at": "2027-01-02T14:55:57.091845+00:00",
+  "events": [
+    {
+      "tracing": {
+        "enabled": true,
+        "provider": "langsmith",
+        "project": "prac2-hr-mas"
+      }
+    },
+    {
+      "node": "hr_supervisor",
+      "llm_route": "compensation_agent",
+      "department": "unknown"
+    },
+    {
+      "node": "compensation_agent",
+      "hitl": "approve",
+      "employee_id": "EMP-220",
+      "amount_uah": 27500.0,
+      "reason": "Виконання квартального плану"
+    },
+    {
+      "langsmith": {
+        "enabled": true,
+        "provider": "langsmith",
+        "project": "prac2-hr-mas"
+      }
+    }
+  ]
+}

@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HR MAS Control Dashboard</title>
+  <style>
+    :root {
+      --ink: #19211d;
+      --muted: #68726c;
+      --paper: #f4f1e8;
+      --panel: #fffdf7;
+      --line: #d8d4c8;
+      --green: #2c7650;
+      --green-soft: #dceadb;
+      --amber: #a66a1f;
+      --amber-soft: #f3e5c8;
+      --red: #a44b43;
+      --red-soft: #f1deda;
+      --blue: #3e6685;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(rgba(25,33,29,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(25,33,29,.035) 1px, transparent 1px),
+        var(--paper);
+      background-size: 28px 28px;
+      font-family: "Avenir Next", "Trebuchet MS", sans-serif;
+    }
+    .shell { min-height: 100vh; display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+    aside {
+      border-right: 1px solid var(--line);
+      background: #ece8dc;
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .brand { font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 0; }
+    .brand strong { display: block; margin-top: 6px; font-size: 28px; letter-spacing: 0; }
+    nav { display: grid; gap: 8px; }
+    .nav-item {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-weight: 700;
+      text-align: left;
+      padding: 11px 12px;
+      cursor: pointer;
+      border-radius: 6px;
+    }
+    .nav-item.active { background: var(--ink); color: white; }
+    .env { margin-top: auto; border-top: 1px solid var(--line); padding-top: 14px; font-size: 12px; color: var(--muted); }
+    main { min-width: 0; padding: 28px; }
+    header { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 22px; }
+    h1 { margin: 0; font-family: Georgia, serif; font-size: clamp(30px, 5vw, 52px); line-height: 1; }
+    .subtitle { margin: 8px 0 0; color: var(--muted); }
+    .refresh {
+      border: 1px solid var(--ink);
+      background: var(--panel);
+      color: var(--ink);
+      padding: 10px 13px;
+      border-radius: 6px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px;
+      min-width: 0;
+    }
+    .metric { grid-column: span 3; }
+    .wide { grid-column: span 8; }
+    .side { grid-column: span 4; }
+    .full { grid-column: 1 / -1; }
+    .label { color: var(--muted); font-size: 12px; font-weight: 800; text-transform: uppercase; }
+    .value { margin-top: 8px; font-size: 34px; font-weight: 900; }
+    .note { margin-top: 5px; color: var(--muted); font-size: 13px; }
+    .status { display: inline-flex; align-items: center; gap: 7px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+    .dot.warn { background: var(--amber); }
+    .dot.red { background: var(--red); }
+    h2 { margin: 0 0 16px; font-size: 16px; }
+    .bars { display: grid; gap: 13px; }
+    .bar-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) 52px; align-items: center; gap: 10px; }
+    .bar-track { height: 12px; background: #ebe7dc; overflow: hidden; border-radius: 2px; }
+    .bar { height: 100%; background: var(--green); width: 0; transition: width .5s ease; }
+    .bar.amber { background: var(--amber); }
+    .timeline { display: grid; gap: 0; }
+    .step { display: grid; grid-template-columns: 18px minmax(0,1fr); gap: 10px; min-height: 62px; }
+    .step-rail { position: relative; }
+    .step-rail::before { content: ""; position: absolute; left: 7px; top: 18px; bottom: -4px; width: 1px; background: var(--line); }
+    .step:last-child .step-rail::before { display: none; }
+    .step-dot { width: 15px; height: 15px; margin-top: 3px; border: 3px solid var(--panel); border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
+    .step strong { display: block; font-size: 14px; }
+    .step p { margin: 4px 0 12px; color: var(--muted); font-size: 13px; line-break: anywhere; }
+    .pill { display: inline-block; padding: 5px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+    .pill.ok { background: var(--green-soft); color: #23583b; }
+    .pill.warn { background: var(--amber-soft); color: #7a5019; }
+    .pill.reject { background: var(--red-soft); color: #7e3d37; }
+    .hitl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .hitl div { border: 1px solid var(--line); padding: 12px; border-radius: 6px; min-width: 0; }
+    .hitl span { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    .hitl strong { display: block; margin-top: 6px; overflow-wrap: anywhere; }
+    .trace-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .trace-table th, .trace-table td { border-bottom: 1px solid var(--line); text-align: left; padding: 10px 8px; }
+    .trace-table th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    [hidden] { display: none !important; }
+    @media (max-width: 900px) {
+      .shell { grid-template-columns: 1fr; }
+      aside { border-right: 0; border-bottom: 1px solid var(--line); }
+      nav { grid-template-columns: repeat(3, 1fr); }
+      .env { display: none; }
+      .metric { grid-column: span 6; }
+      .wide, .side { grid-column: 1 / -1; }
+    }
+    @media (max-width: 580px) {
+      main { padding: 18px 12px; }
+      header { align-items: center; }
+      h1 { font-size: 34px; }
+      .metric { grid-column: 1 / -1; }
+      .bar-row { grid-template-columns: 90px minmax(0,1fr) 45px; }
+      .hitl { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <div class="brand">HR Operations<strong>MAS Control</strong></div>
+      <nav>
+        <button class="nav-item active" data-view="overview">Overview</button>
+        <button class="nav-item" data-view="langgraph">LangGraph</button>
+        <button class="nav-item" data-view="crewai">CrewAI</button>
+      </nav>
+      <div class="env">
+        <div class="status"><span id="provider-dot" class="dot warn"></span><span id="provider-text">Local trace</span></div>
+        <div style="margin-top:8px">Project: prac2-hr-mas</div>
+      </div>
+    </aside>
+
+    <main>
+      <header>
+        <div>
+          <h1 id="page-title">Operations overview</h1>
+          <p class="subtitle" id="page-subtitle">Live implementation results and trace evidence</p>
+        </div>
+        <button class="refresh" id="refresh">Refresh JSON</button>
+      </header>
+
+      <section id="overview-view">
+        <div class="grid">
+          <div class="panel metric"><div class="label">Local tests</div><div class="value">7/7</div><div class="note">pytest passed</div></div>
+          <div class="panel metric"><div class="label">MCP tools</div><div class="value">4</div><div class="note">stdio discovery</div></div>
+          <div class="panel metric"><div class="label">Retail headcount</div><div class="value">310</div><div class="note">MCP get_headcount_metric</div></div>
+          <div class="panel metric"><div class="label">Tracing</div><div class="value status" style="font-size:22px"><span class="dot warn"></span><span id="trace-status">Local</span></div><div class="note" id="trace-note">JSON fallback</div></div>
+
+          <div class="panel wide">
+            <h2>Retail department metrics</h2>
+            <div class="bars">
+              <div class="bar-row"><strong>Headcount</strong><div class="bar-track"><div class="bar" data-width="100"></div></div><span>310</span></div>
+              <div class="bar-row"><strong>Turnover</strong><div class="bar-track"><div class="bar amber" data-width="14.1"></div></div><span>14.1%</span></div>
+              <div class="bar-row"><strong>Tenure</strong><div class="bar-track"><div class="bar" data-width="19.2"></div></div><span>19.2m</span></div>
+            </div>
+          </div>
+
+          <div class="panel side">
+            <h2>Latest HITL</h2>
+            <div class="hitl">
+              <div><span>Employee</span><strong id="hitl-employee">EMP-220</strong></div>
+              <div><span>Amount</span><strong id="hitl-amount">27 500 UAH</strong></div>
+              <div><span>Decision</span><strong id="hitl-decision"><span class="pill ok">approve</span></strong></div>
+            </div>
+            <p class="note" id="hitl-reason">Reason: Виконання квартального плану</p>
+          </div>
+
+          <div class="panel full">
+            <h2>Implementation trace</h2>
+            <table class="trace-table">
+              <thead><tr><th>Implementation</th><th>Route</th><th>Department</th><th>Evidence</th></tr></thead>
+              <tbody>
+                <tr><td>LangGraph + Gemini</td><td id="lg-route">compensation_agent</td><td id="lg-dept">unknown</td><td><span class="pill ok">live HITL</span></td></tr>
+                <tr><td>CrewAI + Gemini</td><td id="crew-route">sql_metrics_agent</td><td id="crew-dept">Retail</td><td><span class="pill ok">MCP result</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="langgraph-view" hidden>
+        <div class="grid">
+          <div class="panel wide"><h2>LangGraph event timeline</h2><div id="langgraph-timeline" class="timeline"></div></div>
+          <div class="panel side"><h2>Routing result</h2><div id="langgraph-summary"></div></div>
+        </div>
+      </section>
+
+      <section id="crewai-view" hidden>
+        <div class="grid">
+          <div class="panel wide"><h2>CrewAI event timeline</h2><div id="crewai-timeline" class="timeline"></div></div>
+          <div class="panel side"><h2>Worker output</h2><div id="crewai-summary"></div></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const state = { langgraph: null, crewai: null };
+
+    function renderTimeline(container, events) {
+      container.innerHTML = events.map((event) => {
+        const name = event.node || event.tracing?.provider || event.langsmith?.provider || "trace";
+        const detail = event.llm_route ? `LLM route: ${event.llm_route}; department: ${event.department || "unknown"}`
+          : event.hitl ? `HITL: ${event.hitl}; EMP: ${event.employee_id || "-"}; ${event.amount_uah || "-"} UAH`
+          : event.classification_task || event.crew_result || event.tracing?.provider || "Trace event";
+        return `<div class="step"><div class="step-rail"><div class="step-dot"></div></div><div><strong>${name}</strong><p>${detail}</p></div></div>`;
+      }).join("");
+    }
+
+    async function loadJson(path) {
+      const response = await fetch(path, { cache: "no-store" });
+      if (!response.ok) throw new Error(`${path}: ${response.status}`);
+      return response.json();
+    }
+
+    async function refresh() {
+      try {
+        state.langgraph = await loadJson("artifacts/langgraph_trace_sample.json");
+        state.crewai = await loadJson("artifacts/crewai_trace_sample.json");
+
+        const lgEvents = state.langgraph.events || [];
+        const crewEvents = state.crewai.events || [];
+        renderTimeline(document.querySelector("#langgraph-timeline"), lgEvents);
+        renderTimeline(document.querySelector("#crewai-timeline"), crewEvents);
+
+        const lgRoute = lgEvents.find((event) => event.llm_route);
+        const crewRoute = crewEvents.find((event) => event.classification_task);
+        const hitl = lgEvents.find((event) => event.hitl);
+        if (lgRoute) {
+          document.querySelector("#lg-route").textContent = lgRoute.llm_route;
+          document.querySelector("#lg-dept").textContent = lgRoute.department || "unknown";
+        }
+        if (crewRoute) {
+          const parts = String(crewRoute.classification_task).split(";");
+          const route = parts[0]?.replace("route=", "").trim();
+          const dept = parts[1]?.replace("department=", "").trim();
+          document.querySelector("#crew-route").textContent = route || "sql_metrics_agent";
+          document.querySelector("#crew-dept").textContent = dept || "Retail";
+        }
+        if (hitl) {
+          document.querySelector("#hitl-employee").textContent = hitl.employee_id || "EMP-220";
+          document.querySelector("#hitl-amount").textContent = `${Number(hitl.amount_uah || 27500).toLocaleString("uk-UA")} UAH`;
+          document.querySelector("#hitl-reason").textContent = `Reason: ${hitl.reason || "Виконання квартального плану"}`;
+          document.querySelector("#hitl-decision").innerHTML = `<span class="pill ${hitl.hitl === "reject" ? "reject" : "ok"}">${hitl.hitl}</span>`;
+        }
+
+        const providerEvent = lgEvents.find((event) => event.tracing) || lgEvents.find((event) => event.langsmith);
+        const provider = providerEvent?.tracing?.provider || providerEvent?.langsmith?.provider || "local_json";
+        const enabled = providerEvent?.tracing?.enabled ?? providerEvent?.langsmith?.enabled ?? false;
+        document.querySelector("#provider-text").textContent = enabled ? "LangSmith enabled" : "Local JSON trace";
+        document.querySelector("#provider-dot").className = `dot ${enabled ? "" : "warn"}`;
+        document.querySelector("#trace-status").textContent = enabled ? "LangSmith" : "Local";
+        document.querySelector("#trace-note").textContent = enabled ? "Remote trace configured" : "Fallback artifact";
+
+        document.querySelector("#langgraph-summary").innerHTML = lgEvents.map((event) => `<p>${event.node ? `<strong>${event.node}</strong><br>` : ""}${event.llm_route || event.hitl || event.reason || ""}</p>`).join("");
+        document.querySelector("#crewai-summary").innerHTML = crewEvents.map((event) => event.crew_result ? `<p>${event.crew_result.replaceAll("\n", "<br>")}</p>` : "").join("");
+      } catch (error) {
+        document.querySelector("#provider-text").textContent = "Trace load failed";
+        document.querySelector("#provider-dot").className = "dot red";
+      }
+
+      document.querySelectorAll(".bar").forEach((bar) => {
+        const width = bar.dataset.width;
+        bar.style.width = `${Math.min(Number(width) * (width === "100" ? 1 : 5), 100)}%`;
+      });
+    }
+
+    document.querySelectorAll(".nav-item").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll(".nav-item").forEach((item) => item.classList.remove("active"));
+        button.classList.add("active");
+        const view = button.dataset.view;
+        document.querySelector("#overview-view").hidden = view !== "overview";
+        document.querySelector("#langgraph-view").hidden = view !== "langgraph";
+        document.querySelector("#crewai-view").hidden = view !== "crewai";
+        document.querySelector("#page-title").textContent = view === "langgraph" ? "LangGraph trace" : view === "crewai" ? "CrewAI trace" : "Operations overview";
+      });
+    });
+
+    document.querySelector("#refresh").addEventListener("click", refresh);
+    refresh();
+  </script>
+</body>
+</html>

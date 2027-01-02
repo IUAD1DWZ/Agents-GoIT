@@ -1,0 +1,20 @@
+{
+  "generated_at": "2027-01-02T14:54:58.311866+00:00",
+  "events": [
+    {
+      "node": "crewai_supervisor",
+      "classification_task": "route=sql_metrics_agent; department=Retail"
+    },
+    {
+      "node": "crewai_worker",
+      "crew_result": "Headcount: 310\nTurnover: 14.1%\nAverage Tenure: 19.2 months\nDepartment: Retail"
+    },
+    {
+      "tracing": {
+        "enabled": true,
+        "provider": "langsmith",
+        "project": "prac2-hr-mas"
+      }
+    }
+  ]
+}

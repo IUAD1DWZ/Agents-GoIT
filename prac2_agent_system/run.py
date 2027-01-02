@@ -14,6 +14,7 @@ def main() -> None:
     p_lg.add_argument("--employee-id", default="EMP-101")
     p_lg.add_argument("--amount", type=float, default=15000.0)
     p_lg.add_argument("--reason", default="Квартальне виконання KPI")
+    p_lg.add_argument("--reject-hitl", action="store_true")
     p_alt = sub.add_parser("alt")
     p_alt.add_argument("--query", required=True)
     sub.add_parser("mcp")
@@ -29,6 +30,7 @@ def main() -> None:
         run_langgraph_mas(
             args.query,
             approve_hitl=args.approve_hitl,
+            reject_hitl=args.reject_hitl,
             employee_id=args.employee_id,
             amount_uah=args.amount,
             reason=args.reason,
